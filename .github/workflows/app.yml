@@ -73,6 +73,6 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: apk, path: apk }
       - run: |
-          gh release view app >/dev/null 2>&1 || gh release create app --target "$GITHUB_SHA" --title "Mi Servicio" --notes "Descarga MiServicio.apk e instálalo. La app busca sola las pantallas nuevas."
+          gh release view app >/dev/null 2>&1 || gh release create app --target "$GITHUB_SHA" --title "Plantío de Jehová" --notes "Descarga MiServicio.apk e instálalo. La app busca sola las pantallas nuevas."
           gh release upload app apk/MiServicio.apk --clobber
           gh release upload app pantalla/index.html --clobber

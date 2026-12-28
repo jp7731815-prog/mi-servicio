@@ -1,4 +1,6 @@
-# Mi Servicio
+# Plantío de Jehová
+
+(antes Mi Servicio)
 
 El rol de la iglesia: a quién le toca, qué día y con recordatorios.
 

@@ -48,7 +48,7 @@ public class Enlace extends Service {
         m.createNotificationChannel(new NotificationChannel("fijo", "Conexión", NotificationManager.IMPORTANCE_MIN));
         m.createNotificationChannel(new NotificationChannel("mensajes", "Mensajes", NotificationManager.IMPORTANCE_HIGH));
         Notification n = new Notification.Builder(this, "fijo").setSmallIcon(android.R.drawable.stat_notify_chat)
-            .setContentTitle("Mi Servicio").setContentText("Lista para recibir avisos").setContentIntent(abrir()).setOngoing(true).build();
+            .setContentTitle("Plantío de Jehová").setContentText("Lista para recibir avisos").setContentIntent(abrir()).setOngoing(true).build();
         try {
             if (Build.VERSION.SDK_INT >= 34) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_REMOTE_MESSAGING);
             else startForeground(1, n);

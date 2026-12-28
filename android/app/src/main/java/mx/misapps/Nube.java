@@ -23,7 +23,7 @@ import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** Mi Servicio: revisa de vez en cuando si cambió el rol, aunque la app esté cerrada, y vuelve a poner los recordatorios. */
+/** Plantío de Jehová: revisa de vez en cuando si cambió el rol, aunque la app esté cerrada, y vuelve a poner los recordatorios. */
 public class Nube extends JobService {
     private static final int TAREA = 7;
     private static final Locale MX = new Locale("es", "MX");
@@ -119,6 +119,6 @@ public class Nube extends JobService {
         String todos = String.join("\n", nuevos);
         if (!nuevos.isEmpty() && quitaron) Avisos.mostrar(c, "Cambió tu servicio", "Ahora te toca " + todos);
         else if (!nuevos.isEmpty()) Avisos.mostrar(c, nuevos.size() == 1 ? "Te toca un servicio nuevo" : "Te tocan " + nuevos.size() + " servicios nuevos", todos);
-        else if (quitaron) Avisos.mostrar(c, "Cambió tu servicio", "Abre Mi Servicio para ver cómo quedó el rol.");
+        else if (quitaron) Avisos.mostrar(c, "Cambió tu servicio", "Abre Plantío de Jehová para ver cómo quedó el rol.");
     }
 }

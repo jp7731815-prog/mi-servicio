@@ -135,7 +135,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void bateria() {
             runOnUiThread(() -> {
                 try { startActivity(new Intent("android.settings.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS", Uri.parse("package:" + getPackageName()))); }
-                catch (Exception e) { aviso("Búscalo en Ajustes, Batería, Mi Servicio: sin restricciones."); }
+                catch (Exception e) { aviso("Búscalo en Ajustes, Batería, Plantío de Jehová: sin restricciones."); }
             });
         }
         @JavascriptInterface public void nube(String json) { runOnUiThread(() -> Nube.poner(MainActivity.this, json)); }
