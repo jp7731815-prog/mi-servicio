@@ -42,4 +42,5 @@ adb shell dumpsys notification --noredact | grep -E "servicio nuevo|Alabanza: " 
 adb shell cat /data/data/$A/shared_prefs/avisos.xml >> salida/nube.txt
 adb exec-out screencap -p > salida/nube.png
 grep -q "Te toca un servicio nuevo" salida/nube.txt || mal=1
+[ -n "$mal" ] && echo "::error title=emulador::$(tail -n 25 salida/aviso.txt salida/nube.txt | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
 exit ${mal:-0}
