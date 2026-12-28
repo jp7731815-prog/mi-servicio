@@ -125,20 +125,17 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void compartir(String t) {
             runOnUiThread(() -> startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t), null)));
         }
-        /** Solo en Mi Familia: arranca o detiene el servicio que recibe mensajes. */
-        @JavascriptInterface public void chat(String json) {
+        /** Conecta con la nube para que mensajes y cambios lleguen al momento; con {} se desconecta. */
+        @JavascriptInterface public void enlace(String json) {
             runOnUiThread(() -> {
-                if (!BuildConfig.CHAT) return;
-                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != 0)
-                    requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 3);
-                startForegroundService(new Intent().setClassName(MainActivity.this, "mx.misapps.Chat").putExtra("conf", json));
+                try { startForegroundService(new Intent(MainActivity.this, Enlace.class).putExtra("conf", json)); }
+                catch (Exception e) { /* Android no lo permitió ahora: se intenta al abrir otra vez */ }
             });
         }
-        @JavascriptInterface public boolean chatListo() { return getSharedPreferences("chat", MODE_PRIVATE).getBoolean("listo", false); }
         @JavascriptInterface public void bateria() {
             runOnUiThread(() -> {
                 try { startActivity(new Intent("android.settings.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS", Uri.parse("package:" + getPackageName()))); }
-                catch (Exception e) { aviso("Búscalo en Ajustes, Batería, Mi Familia: sin restricciones."); }
+                catch (Exception e) { aviso("Búscalo en Ajustes, Batería, Mi Servicio: sin restricciones."); }
             });
         }
         @JavascriptInterface public void nube(String json) { runOnUiThread(() -> Nube.poner(MainActivity.this, json)); }

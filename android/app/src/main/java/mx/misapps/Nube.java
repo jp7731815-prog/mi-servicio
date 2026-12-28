@@ -61,15 +61,21 @@ public class Nube extends JobService {
     private static JSONArray cita(long t, String a, String b) { return new JSONArray().put(t).put(a).put(b); }
 
     private void revisar() throws Exception {
-        String antes = notas(this).getString("conf", "");
-        JSONObject f = new JSONObject(antes);
-        HttpURLConnection h = (HttpURLConnection) new URL(f.getString("url")).openConnection();
+        String conf = notas(this).getString("conf", "");
+        HttpURLConnection h = (HttpURLConnection) new URL(new JSONObject(conf).getString("url")).openConnection();
         h.setConnectTimeout(15000);
         h.setReadTimeout(20000);
         h.setUseCaches(false);
         if (h.getResponseCode() != 200) return;
-        JSONObject r = new JSONObject(new JSONObject(new String(MainActivity.leer(h.getInputStream()), StandardCharsets.UTF_8))
+        procesar(this, new JSONObject(new String(MainActivity.leer(h.getInputStream()), StandardCharsets.UTF_8))
             .getJSONObject("fields").getJSONObject("datos").getString("stringValue"));
+    }
+
+    /** Compara el rol de la nube con el que se conocía: pone los recordatorios y avisa si cambió lo de esta persona. */
+    static synchronized void procesar(Context c, String datos) throws Exception {
+        String antes = notas(c).getString("conf", "");
+        if (antes.isEmpty()) return;
+        JSONObject f = new JSONObject(antes), r = new JSONObject(datos);
         if (r.getLong("v") <= f.optLong("v")) return;
 
         Set<String> tenia = new HashSet<>();
@@ -93,12 +99,12 @@ public class Nube extends JobService {
             String t = "Te toca: " + x.getString(2);
             if (!nota.isEmpty()) q += " " + nota;
             if (dia > 0) {
-                Calendar c = Calendar.getInstance();
-                c.setTime(d);
-                c.set(Calendar.HOUR_OF_DAY, 19);
-                c.set(Calendar.MINUTE, 0);
-                c.add(Calendar.DAY_OF_MONTH, -dia);
-                if (c.getTimeInMillis() > ya) l.add(cita(c.getTimeInMillis(), t, q));
+                Calendar k = Calendar.getInstance();
+                k.setTime(d);
+                k.set(Calendar.HOUR_OF_DAY, 19);
+                k.set(Calendar.MINUTE, 0);
+                k.add(Calendar.DAY_OF_MONTH, -dia);
+                if (k.getTimeInMillis() > ya) l.add(cita(k.getTimeInMillis(), t, q));
             }
             if (hr > 0 && d.getTime() - hr * 3600000L > ya) l.add(cita(d.getTime() - hr * 3600000L, t, q));
         }
@@ -107,10 +113,12 @@ public class Nube extends JobService {
         for (String k : tenia) if (k.substring(0, 10).compareTo(hoy) >= 0) quitaron = true;
         Collections.sort(l, (a, b) -> Long.compare(a.optLong(0), b.optLong(0)));
         // Si la app se abrió mientras tanto, ella ya puso lo más nuevo
-        if (!antes.equals(notas(this).getString("conf", ""))) return;
-        Avisos.programar(this, new JSONArray(l.subList(0, Math.min(l.size(), 100))).toString());
-        notas(this).edit().putString("conf", f.put("v", r.getLong("v")).put("mios", mios).toString()).apply();
-        if (!nuevos.isEmpty()) Avisos.mostrar(this, nuevos.size() == 1 ? "Te toca un servicio nuevo" : "Te tocan " + nuevos.size() + " servicios nuevos", String.join("\n", nuevos));
-        else if (quitaron) Avisos.mostrar(this, "Cambió tu servicio", "Abre Mi Servicio para ver cómo quedó el rol.");
+        if (!antes.equals(notas(c).getString("conf", ""))) return;
+        Avisos.programar(c, new JSONArray(l.subList(0, Math.min(l.size(), 100))).toString());
+        notas(c).edit().putString("conf", f.put("v", r.getLong("v")).put("mios", mios).toString()).apply();
+        String todos = String.join("\n", nuevos);
+        if (!nuevos.isEmpty() && quitaron) Avisos.mostrar(c, "Cambió tu servicio", "Ahora te toca " + todos);
+        else if (!nuevos.isEmpty()) Avisos.mostrar(c, nuevos.size() == 1 ? "Te toca un servicio nuevo" : "Te tocan " + nuevos.size() + " servicios nuevos", todos);
+        else if (quitaron) Avisos.mostrar(c, "Cambió tu servicio", "Abre Mi Servicio para ver cómo quedó el rol.");
     }
 }

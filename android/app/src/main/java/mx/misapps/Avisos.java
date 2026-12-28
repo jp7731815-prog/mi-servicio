@@ -41,6 +41,7 @@ public class Avisos extends BroadcastReceiver {
             programar(c, p.getString("lista", "[]"));
             String n = Nube.notas(c).getString("conf", "");
             if (!n.isEmpty()) Nube.poner(c, n);
+            Enlace.volver(c);
             return;
         }
         mostrar(c, titulo, i.getStringExtra("texto"));

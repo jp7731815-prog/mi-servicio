@@ -42,5 +42,17 @@ adb shell dumpsys notification --noredact | grep -E "servicio nuevo|Alabanza: " 
 adb shell cat /data/data/$A/shared_prefs/avisos.xml >> salida/nube.txt
 adb exec-out screencap -p > salida/nube.png
 grep -q "Te toca un servicio nuevo" salida/nube.txt || mal=1
-[ -n "$mal" ] && echo "::error title=emulador::$(tail -n 25 salida/aviso.txt salida/nube.txt | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+# ¿Llegan los mensajes y los cambios del rol al momento, con la app cerrada?
+adb shell am force-stop $A
+printf '<?xml version="1.0" encoding="utf-8" standalone="yes" ?>\n<map><string name="conf">{&quot;url&quot;:&quot;https://example.com/&quot;,&quot;yo&quot;:&quot;Juliano&quot;,&quot;dia&quot;:1,&quot;hr&quot;:2,&quot;v&quot;:2,&quot;mios&quot;:[&quot;2099-01-08|10:00|Alabanza&quot;]}</string></map>' > nube.xml
+adb push nube.xml /data/data/$A/shared_prefs/nube.xml; adb shell chown $U:$U /data/data/$A/shared_prefs/nube.xml; adb shell restorecon /data/data/$A/shared_prefs/nube.xml
+CONF=$(node .github/aviso.mjs preparar) || mal=1
+adb shell "am start-foreground-service -n $A/mx.misapps.Enlace --es conf '$CONF'" > salida/enlace.txt 2>&1; sleep 15
+node .github/aviso.mjs mandar >> salida/enlace.txt 2>&1; node .github/aviso.mjs cambiar >> salida/enlace.txt 2>&1; sleep 8
+adb shell dumpsys notification --noredact | grep -E "android.(title|text)=" >> salida/enlace.txt
+adb exec-out screencap -p > salida/enlace.png
+grep -q "no es el 8, es el 7" salida/enlace.txt && grep -q "Ahora te toca Alabanza: .*7 de enero" salida/enlace.txt || mal=1
+adb logcat -d | grep -E "FATAL|AndroidRuntime" | tail -10 >> salida/enlace.txt
+[ -z "$mal" ] && echo "::notice title=emulador::$(tail -n 12 salida/enlace.txt | awk '{printf "%s%%0A", $0}')"
+[ -n "$mal" ] && echo "::error title=emulador::$(tail -n 25 salida/aviso.txt salida/nube.txt salida/enlace.txt | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
 exit ${mal:-0}

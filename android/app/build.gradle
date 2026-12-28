@@ -9,7 +9,6 @@ android {
         applicationId "mx.miservicio.app"
         minSdk 26; targetSdk 35; versionCode numero; versionName "1.0.$numero"
         buildConfigField "String", "ACTUAL", '"https://github.com/jp7731815-prog/mi-servicio/releases/latest/download/index.html"'
-        buildConfigField "boolean", "CHAT", "false"
     }
     buildFeatures { buildConfig true }
     // La pantalla de la app es pantalla/index.html
@@ -21,4 +20,10 @@ android {
     buildTypes { release { signingConfig signingConfigs.directa } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     lint { checkReleaseBuilds false }
+}
+dependencies {
+    // Mantiene la conexión para que mensajes y cambios lleguen al momento
+    implementation platform("com.google.firebase:firebase-bom:33.7.0")
+    implementation "com.google.firebase:firebase-auth"
+    implementation "com.google.firebase:firebase-firestore"
 }

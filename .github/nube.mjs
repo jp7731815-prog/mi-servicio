@@ -7,7 +7,7 @@ const abre = async (tel) => {
   const c = await nav.newContext({ timezoneId: 'America/Mexico_City', viewport: { width: 360, height: 800 } });
   await c.addInitScript(([P, DB, AU, tel]) => {
     window.NUBE_PRUEBA = { p: P, k: 'x', db: DB, au: AU + '/identitytoolkit.googleapis.com', to: AU + '/securetoken.googleapis.com' };
-    if (tel) window.Telefono = { recordatorios: x => window.rec = JSON.parse(x), nube: x => window.nu = JSON.parse(x), compartir: x => window.com = x, hablar() {}, guardar: (n, x) => window.gua = x };
+    if (tel) window.Telefono = { recordatorios: x => window.rec = JSON.parse(x), nube: x => window.nu = JSON.parse(x), enlace: x => window.en = JSON.parse(x), compartir: x => window.com = x, hablar() {}, guardar: (n, x) => window.gua = x };
   }, [P, DB, AU, tel]);
   const g = await c.newPage(); g.on('pageerror', e => mal.push(e.message));
   await g.route(/fonts\./, r => r.abort());
@@ -36,6 +36,21 @@ await h.click('[data-a=revisar]'); await h.waitForFunction(() => document.queryS
 // sin internet: se guarda y sube al volver
 await j.context().setOffline(true); await servicio(j, 'Limpieza', 'Luis', 6); await j.waitForFunction(() => document.querySelector('#rol').innerText.includes('No hay internet'));
 await j.context().setOffline(false); await subio(j); await h.click('[data-a=revisar]'); await h.waitForFunction(() => document.querySelector('#rol').innerText.includes('Limpieza'));
+
+// el hermano solo ve: no puede agregar, invitar, editar ni volverse encargado
+for (const t of ['rol', 'avi', 'aju']) { await h.click(`nav [data-t=${t}]`); const a = await h.$$eval('main>section:not([hidden]) [data-a]', l => l.map(x => x.dataset.a)); console.log('hermano en', t, a.join(' ')); assert.ok(!a.some(x => ['nuevo', 'rotar', 'invitar', 'mandar', 'avisar', 'editar', 'quitar', 'aviso', 'conectar', 'nombre', 'jefe', 'modo', 'borrar'].includes(x))); }
+// mensajes entre los dos
+await h.click('nav [data-t=rol]'); await h.click('[data-a=duda]'); await h.fill('#tx', 'Hermano, ¿es el 8? <b>x</b>'); await h.click('#fm .go'); await h.waitForSelector('.b.yo:has-text("¿es el 8? <b>x</b>")');
+await j.waitForSelector('#nu:not([hidden])', { timeout: 40000 }); await j.click('nav [data-t=men]'); await j.waitForSelector('.b:has-text("juliano") , .b:has-text("Juliano")');
+await j.fill('#tx', 'No, es el 7. Ya lo cambio'); await j.click('#fm .go'); if (await j.isVisible('#f-q')) { await j.fill('#f-q', 'Jorge'); await j.click('#dk'); await j.waitForSelector('#dg', { state: 'hidden' }); await j.click('#fm .go'); }
+const t1 = Date.now(); await h.waitForSelector('.b:has-text("Jorge (encargado)"):has-text("es el 7")'); console.log('mensaje visto en', Date.now() - t1, 'ms'); await h.screenshot({ path: 'men.png' });
+assert.ok((await h.evaluate(() => window.en)).cod); await j.click('nav [data-t=rol]');
+// nadie puede hacerse pasar por el encargado, ni leer sin cuenta
+{ const e = await h.evaluate(() => window.en), U = `${DB}/v1/projects/${P}/databases/(default)/documents`, x = await (await fetch(`${AU}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=x`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: e.e, password: e.k, returnSecureToken: true }) })).json();
+  const m = (jf, d) => fetch(`${U}:commit`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + x.idToken }, body: JSON.stringify({ writes: [{ update: { name: `projects/${P}/databases/(default)/documents/iglesias/${e.cod}/mensajes/z${jf}`, fields: { d: { stringValue: d }, n: { stringValue: 'Jorge' }, t: { stringValue: 'falso' }, j: { booleanValue: jf } } }, updateTransforms: [{ fieldPath: 's', setToServerValue: 'REQUEST_TIME' }] }] }) }).then(r => r.status);
+  assert.equal(await m(true, x.localId), 403); assert.equal(await m(false, 'otro'), 403); assert.equal((await fetch(`${U}/iglesias/${e.cod}/mensajes`)).status, 403); }
+// el encargado borra un mensaje ajeno
+await j.click('nav [data-t=men]'); await j.locator('.b:not(.yo) [data-a=borraM]').first().click(); await j.click('#dk'); await j.waitForFunction(() => !document.querySelector('#ms').innerText.includes('¿es el 8?')); await j.click('nav [data-t=rol]'); await h.click('nav [data-t=rol]');
 
 // otro celular del encargado: recupera el rol y el mismo código
 const k = await abre(true); await k.click('[data-a=jefe]'); await k.click('#dn'); await k.click('#rol [data-a=conectar]');
