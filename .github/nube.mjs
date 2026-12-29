@@ -7,7 +7,7 @@ const abre = async (tel) => {
   const c = await nav.newContext({ timezoneId: 'America/Mexico_City', viewport: { width: 360, height: 800 } });
   await c.addInitScript(([P, DB, AU, tel]) => {
     window.NUBE_PRUEBA = { p: P, k: 'x', db: DB, au: AU + '/identitytoolkit.googleapis.com', to: AU + '/securetoken.googleapis.com' };
-    if (tel) window.Telefono = { recordatorios: x => window.rec = JSON.parse(x), nube: x => window.nu = JSON.parse(x), enlace: x => window.en = JSON.parse(x), compartir: x => window.com = x, hablar() {}, guardar: (n, x) => window.gua = x };
+    if (tel) window.Telefono = { recordatorios: x => window.rec = JSON.parse(x), nube: x => window.nu = JSON.parse(x), enlace: x => window.en = JSON.parse(x), compartir: x => window.com = x, hablar() {}, guardar: (n, x) => window.gua = x, archivo: (n, t, x) => window.arch = [n, t, atob(x).length] };
   }, [P, DB, AU, tel]);
   const g = await c.newPage(); g.on('pageerror', e => mal.push(e.message));
   await g.route(/fonts\./, r => r.abort());
@@ -45,6 +45,10 @@ await j.waitForSelector('#nu:not([hidden])', { timeout: 40000 }); await j.click(
 await j.fill('#tx', 'No, es el 7. Ya lo cambio'); await j.click('#fm .go'); if (await j.isVisible('#f-q')) { await j.fill('#f-q', 'Jorge'); await j.click('#dk'); await j.waitForSelector('#dg', { state: 'hidden' }); await j.click('#fm .go'); }
 const t1 = Date.now(); await h.waitForSelector('.b:has-text("Jorge (encargado)"):has-text("es el 7")'); console.log('mensaje visto en', Date.now() - t1, 'ms'); await h.screenshot({ path: 'men.png' });
 assert.ok((await h.evaluate(() => window.en)).cod); await j.click('nav [data-t=rol]');
+// archivo de casi 4 MB y foto
+await h.click('nav [data-t=men]'); await h.setInputFiles('#fa', { name: 'Rol.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc(3900000, 65) }); await h.waitForSelector('.b.yo:has-text("Rol.pdf")', { timeout: 60000 }); await j.click('nav [data-t=men]'); await j.locator('.b:has-text("Rol.pdf") [data-a=bajaF]').click(); await j.waitForFunction(() => window.arch); assert.deepEqual(await j.evaluate(() => window.arch), ['Rol.pdf', 'application/pdf', 3900000]);
+await h.setInputFiles('#fa', { name: 'f.png', mimeType: 'image/png', buffer: await h.screenshot() }); await h.waitForSelector('.b.yo img'); await j.locator('.b:has-text("Foto") [data-a=bajaF]').click(); await j.waitForSelector('.b img'); console.log('archivos bien');
+await j.locator('.b:has-text("Rol.pdf") [data-a=borraM]').click(); await j.click('#dk'); await j.waitForFunction(() => !document.querySelector('#ms').innerText.includes('Rol.pdf')); await j.click('nav [data-t=rol]');
 // nadie puede hacerse pasar por el encargado, ni leer sin cuenta
 { const e = await h.evaluate(() => window.en), U = `${DB}/v1/projects/${P}/databases/(default)/documents`, x = await (await fetch(`${AU}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=x`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: e.e, password: e.k, returnSecureToken: true }) })).json();
   const m = (jf, d) => fetch(`${U}:commit`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + x.idToken }, body: JSON.stringify({ writes: [{ update: { name: `projects/${P}/databases/(default)/documents/iglesias/${e.cod}/mensajes/z${jf}`, fields: { d: { stringValue: d }, n: { stringValue: 'Jorge' }, t: { stringValue: 'falso' }, j: { booleanValue: jf } } }, updateTransforms: [{ fieldPath: 's', setToServerValue: 'REQUEST_TIME' }] }] }) }).then(r => r.status);

@@ -7,6 +7,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.speech.tts.TextToSpeech;
+import android.util.Base64;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -39,7 +40,8 @@ public class MainActivity extends Activity {
     private WebView web;
     private TextToSpeech voz;
     private boolean vozLista;
-    private String respaldo, pendiente;
+    private String pendiente;
+    private byte[] respaldo;
     private ValueCallback<Uri[]> archivo;
 
     @Override protected void onCreate(Bundle b) {
@@ -148,12 +150,19 @@ public class MainActivity extends Activity {
             });
         }
         @JavascriptInterface public void guardar(String nombre, String datos) {
-            runOnUiThread(() -> {
-                respaldo = datos;
-                try { startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(nombre.endsWith(".csv") ? "text/csv" : "application/json").putExtra(Intent.EXTRA_TITLE, nombre), GUARDAR); }
-                catch (Exception e) { aviso("Este celular no deja guardar archivos."); }
-            });
+            runOnUiThread(() -> guardarArchivo(nombre, nombre.endsWith(".csv") ? "text/csv" : "application/json", datos.getBytes(StandardCharsets.UTF_8)));
         }
+        /** Guarda un archivo del chat (en base64) donde la persona escoja. */
+        @JavascriptInterface public void archivo(String nombre, String tipo, String base64) {
+            byte[] d = Base64.decode(base64, Base64.DEFAULT);
+            runOnUiThread(() -> guardarArchivo(nombre, tipo, d));
+        }
+    }
+
+    private void guardarArchivo(String nombre, String tipo, byte[] datos) {
+        respaldo = datos;
+        try { startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(tipo).putExtra(Intent.EXTRA_TITLE, nombre), GUARDAR); }
+        catch (Exception e) { aviso("Este celular no deja guardar archivos."); }
     }
 
     /** Lee en voz alta. La primera vez prepara la voz y guarda lo último que se pidió. */
@@ -178,7 +187,7 @@ public class MainActivity extends Activity {
         if (q == ABRIR && archivo != null) { archivo.onReceiveValue(u == null ? null : new Uri[]{u}); archivo = null; }
         if (q == GUARDAR && u != null) {
             if (respaldo == null) { aviso("No se guardó. Inténtalo otra vez."); return; }
-            try (OutputStream o = getContentResolver().openOutputStream(u)) { o.write(respaldo.getBytes(StandardCharsets.UTF_8)); aviso("Archivo guardado."); }
+            try (OutputStream o = getContentResolver().openOutputStream(u)) { o.write(respaldo); aviso("Archivo guardado."); }
             catch (Exception e) { aviso("No se pudo guardar el archivo."); }
         }
     }
